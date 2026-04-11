@@ -17,7 +17,6 @@ public class Location extends Entite {
                     LocalDate dateDebut, int prixJour) {
         super(id);
         if (prixJour < 0) throw new IllegalArgumentException("Prix/jour >= 0 requis");
-
         this.vehicule   = Objects.requireNonNull(vehicule,   "Véhicule requis");
         this.conducteur = Objects.requireNonNull(conducteur, "Conducteur requis");
         this.dateDebut  = Objects.requireNonNull(dateDebut,  "Date début requise");
@@ -45,10 +44,10 @@ public class Location extends Entite {
     @Override
     public String afficher() {
         return "[Location #" + getId() + "] " + vehicule.getImmatriculation()
-                + " / " + conducteur.getNom()
-                + " | du " + dateDebut
-                + " au " + dateFin.map(LocalDate::toString).orElse("en cours")
-                + " | " + dureeJours() + " j"
-                + " | " + prixJour + " FCFA/j";
+             + " / " + conducteur.getNom()
+             + " | du " + dateDebut
+             + " au " + dateFin.map(LocalDate::toString).orElse("en cours")
+             + " | " + dureeJours() + " j"
+             + " | " + prixJour + " FCFA/j";
     }
 }

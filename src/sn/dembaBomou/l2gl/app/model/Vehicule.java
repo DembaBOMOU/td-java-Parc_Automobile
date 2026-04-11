@@ -44,19 +44,15 @@ public class Vehicule extends Entite {
         this.etat = Objects.requireNonNull(e, "Etat requis");
     }
 
-    //Étape 7 : identité métier = immatriculation
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Vehicule)) return false;
-        Vehicule v = (Vehicule) o;
-        return immatriculation.equals(v.immatriculation);
+        return immatriculation.equals(((Vehicule) o).immatriculation);
     }
 
     @Override
-    public int hashCode() {
-        return Objects.hash(immatriculation);
-    }
+    public int hashCode() { return Objects.hash(immatriculation); }
 
     @Override
     public String afficher() {

@@ -43,11 +43,12 @@ public class Main {
 
     public static void main(String[] args) {
 
-        // ── Données de test ───────────────────────────────────────────
+        ParcAutoService service = new ParcAutoService();
+
 
         Vehicule v1 = new Vehicule(1L, "DK-1234-AB", "Peugeot", 2018,  85_000, EtatVehicule.DISPONIBLE);
         Vehicule v2 = new Vehicule(2L, "DK-5678-CD", "Renault", 2015, 130_000, EtatVehicule.EN_PANNE);
-        Vehicule v3 = new Vehicule(3L, "DK-9101-EF", "Toyota",  2021,  42_000, EtatVehicule.EN_LOCATION);
+        Vehicule v3 = new Vehicule(3L, "DK-9101-EF", "Toyota",  2021,  42_000, EtatVehicule.DISPONIBLE);
         Vehicule v4 = new Vehicule(4L, "DK-1121-GH", "Hyundai", 2013, 175_000, EtatVehicule.DISPONIBLE);
 
         Conducteur c1 = new Conducteur(1L, "Amadou Diallo", "B-2019-00123");
@@ -57,96 +58,115 @@ public class Main {
         Entretien e2 = new Entretien(2L, v4, LocalDate.of(2024, 6,  5), "Vidange + filtres",    35_000);
         Entretien e3 = new Entretien(3L, v2, LocalDate.of(2024, 8, 20), "Freins",               80_000);
 
-        Location  l1 = new Location(1L, v3, c1, LocalDate.of(2024, 11, 1), 25_000);
+        // Étape 11 : abstraction — afficher() sur liste d'Entite
 
-        ParcAutoService service = new ParcAutoService();
+        System.out.println("--- ÉTAPE 11 : afficher() sur liste d'Entite ---");
+        List<Entite> entites = new ArrayList<>(Arrays.asList(v1, v2, c1, c2));
+        entites.forEach(e -> System.out.println("  " + e.afficher()));
 
-        // ── Étape 6 : ajout dans List + Map ──────────────────────────
+        // ── Étape 12 : CRUD générique
 
-        System.out.println("--- ÉTAPE 6 : List + Map ---");
+        System.out.println("\n--- ÉTAPE 12 : CRUD générique ---");
         service.ajouterVehicule(v1);
         service.ajouterVehicule(v2);
         service.ajouterVehicule(v3);
         service.ajouterVehicule(v4);
+        service.ajouterConducteur(c1);
+        service.ajouterConducteur(c2);
 
-        System.out.println("Flotte après ajout (" + service.getVehicules().size() + " véhicules) :");
+        System.out.println("Tous les véhicules (" + service.getVehicules().size() + ") :");
         service.getVehicules().forEach(v -> System.out.println("  " + v.afficher()));
 
-        System.out.println("\nRecherche DK-5678-CD :");
-        service.rechercher("DK-5678-CD")
-               .ifPresentOrElse(
-                   v -> System.out.println("  Trouvé : " + v.afficher()),
-                   ()  -> System.out.println("  Non trouvé")
-               );
-
-        System.out.println("\nSuppression DK-9101-EF puis recherche :");
-        service.supprimerVehicule("DK-9101-EF");
-        service.rechercher("DK-9101-EF")
-               .ifPresentOrElse(
-                   v -> System.out.println("  Trouvé : " + v.afficher()),
-                   ()  -> System.out.println("  Non trouvé (supprimé)")
-               );
-
-        // On remet v3 pour la suite
-        service.ajouterVehicule(v3);
-
-        // ── Étape 7 : Set + doublon ───────────────────────────────────
-
-        System.out.println("\n--- ÉTAPE 7 : Set + unicité ---");
-        System.out.println("vehiculesUniques() : " + service.vehiculesUniques().size() + " éléments");
-
-        System.out.println("Tentative d'ajout d'un doublon (même immat DK-1234-AB) :");
+        System.out.println("Tentative d'ajout doublon DK-1234-AB :");
         try {
-            Vehicule doublon = new Vehicule(99L, "DK-1234-AB", "Ford", 2020, 10_000, EtatVehicule.DISPONIBLE);
-            service.ajouterVehicule(doublon);
+            service.ajouterVehicule(new Vehicule(99L, "DK-1234-AB", "Ford", 2020, 5_000, EtatVehicule.DISPONIBLE));
         } catch (IllegalArgumentException ex) {
             System.out.println("  Refusé → " + ex.getMessage());
         }
 
-        // ── Étape 8 : Map<Long, List<Entretien>> ─────────────────────
+        System.out.println("Suppression DK-5678-CD :");
+        service.supprimerVehicule("DK-5678-CD");
+        System.out.println("  Véhicules restants : " + service.getVehicules().size());
+        service.ajouterVehicule(v2); // on remet v2
 
-        System.out.println("\n--- ÉTAPE 8 : Entretiens par véhicule ---");
+        // ── Étape 13 : Optional
+
+        System.out.println("\n--- ÉTAPE 13 : Optional ---");
+
+        // orElse
+        System.out.println("orElse — recherche DK-9999-XX (inexistant) :");
+        System.out.println("  " + service.resumeVehicule("DK-9999-XX"));
+
+        // orElseThrow
+        System.out.println("orElseThrow — vehiculeOuErreur(1L) :");
+        System.out.println("  " + service.vehiculeOuErreur(1L).afficher());
+
+        // ifPresent
+        System.out.println("ifPresent — afficherSiPresent DK-1234-AB :");
+        service.afficherSiPresent("DK-1234-AB");
+
+        // ── Locations
+
+        System.out.println("\n--- LOCATIONS ---");
+        Location l1 = new Location(1L, v3, c1, LocalDate.of(2025, 1, 10), 25_000);
+        Location l2 = new Location(2L, v1, c2, LocalDate.of(2025, 2,  1), 20_000);
+
+        service.demarrerLocation(l1);
+        service.demarrerLocation(l2);
+        System.out.println("Après démarrage locations :");
+        System.out.println("  v3 état : " + v3.getEtat());
+        System.out.println("  v1 état : " + v1.getEtat());
+
+        service.terminerLocation(1L, LocalDate.of(2025, 1, 20));
+        System.out.println("Après fin location #1 :");
+        System.out.println("  v3 état : " + v3.getEtat());
+        service.toutesLesLocations().forEach(l -> System.out.println("  " + l.afficher()));
+
+        //  Entretiens
+
         service.ajouterEntretien(e1);
         service.ajouterEntretien(e2);
         service.ajouterEntretien(e3);
 
-        System.out.println("Entretiens de v2 (id=2) :");
-        service.getEntretiens(2L).forEach(e -> System.out.println("  " + e.afficher()));
-
-        System.out.println("Entretiens de v1 (id=1, aucun) :");
-        System.out.println("  Liste vide ? " + service.getEntretiens(1L).isEmpty());
-
-        // ── Étape 9 : Streams ─────────────────────────────────────────
+        //  Étape 9 : Streams
 
         System.out.println("\n--- ÉTAPE 9 : Streams ---");
-
-        System.out.println("Véhicules disponibles :");
-        service.vehiculesDisponibles()
-               .forEach(v -> System.out.println("  " + v.getImmatriculation()));
-
+        System.out.println("Disponibles :");
+        service.vehiculesDisponibles().forEach(v -> System.out.println("  " + v.getImmatriculation()));
         System.out.println("Immatriculations triées :");
-        service.immatriculationsTriees()
-               .forEach(i -> System.out.println("  " + i));
+        service.immatriculationsTriees().forEach(i -> System.out.println("  " + i));
+        System.out.println("Top 3 km :");
+        service.top3Kilometrage().forEach(v -> System.out.println("  " + v.getImmatriculation() + " → " + v.getKilometrage() + " km"));
 
-        System.out.println("Top 3 kilométrage :");
-        service.top3Kilometrage()
-               .forEach(v -> System.out.println("  " + v.getImmatriculation() + " → " + v.getKilometrage() + " km"));
+        //  Étape 10 : Stats
 
-        // ── Étape 10 : Stats ──────────────────────────────────────────
+        System.out.println("\n--- ÉTAPE 10 : Stats ---");
+        System.out.println("Km moyen : " + service.kilometrageMoyen() + " km");
+        System.out.println("Par état :");
+        service.nombreParEtat().forEach((etat, nb) -> System.out.println("  " + etat + " → " + nb));
+        System.out.println("Coûts entretiens par véhicule :");
+        service.coutEntretiensParVehicule().forEach((id, total) -> System.out.println("  #" + id + " → " + total + " FCFA"));
 
-        System.out.println("\n--- ÉTAPE 10 : Statistiques ---");
+        //  Étape 14 : Rapport record
 
-        System.out.println("Kilométrage moyen : " + service.kilometrageMoyen() + " km");
+        System.out.println("\n--- ÉTAPE 14 : Rapport LigneRapport ---");
+        service.genererRapport().forEach(l -> System.out.println("  " + l.afficher()));
 
-        System.out.println("Nombre par état :");
-        service.nombreParEtat()
-               .forEach((etat, nb) -> System.out.println("  " + etat + " → " + nb));
+        // ── Étape 15 : liste à réviser (lambda combinée) ──────────────
 
-        System.out.println("Coût total entretiens par véhicule (id) :");
-        service.coutEntretiensParVehicule()
-               .forEach((id, total) -> System.out.println("  Véhicule #" + id + " → " + total + " FCFA"));
+        System.out.println("\n--- ÉTAPE 15 : Véhicules à réviser ---");
+        int anneeActuelle = LocalDate.now().getYear();
+        int seuilKm  = 80_000;
+        int seuilAge = 8;
+        Testable<Vehicule> regleRevision =
+                v -> v.getKilometrage() > seuilKm || (anneeActuelle - v.getAnnee()) > seuilAge;
 
-        // ── Étapes 1-5 : lambdas ──────────────────────────────────────
+        service.vehiculesAReviser(regleRevision)
+               .forEach(v -> System.out.println("  → " + v.getImmatriculation()
+                       + " km=" + v.getKilometrage()
+                       + " âge=" + (anneeActuelle - v.getAnnee()) + " ans"));
+
+        //  Étapes 1-5 : lambdas
 
         List<Vehicule> flotte = new ArrayList<>(service.getVehicules());
 
@@ -160,9 +180,9 @@ public class Main {
         service.filtrerVehicules(flotte, estEnPanne)
                .forEach(v -> System.out.println("⚠ " + v.getImmatriculation()));
 
-        System.out.println("\n--- #3 — Kilométrage > seuil ? (seuil = 100 000 km) ---");
-        int seuilKm = 100_000;
-        Testable<Vehicule> kmEleve = v -> v.getKilometrage() > seuilKm;
+        System.out.println("\n--- #3 — Kilométrage > 100 000 km ? ---");
+        int seuilKm3 = 100_000;
+        Testable<Vehicule> kmEleve = v -> v.getKilometrage() > seuilKm3;
         service.filtrerVehicules(flotte, kmEleve)
                .forEach(v -> System.out.println(v.getImmatriculation() + " → " + v.getKilometrage() + " km"));
 
@@ -174,55 +194,52 @@ public class Main {
         aReviserListe.forEach(v -> System.out.println(
                 v.getImmatriculation() + "  km=" + v.getKilometrage() + "  année=" + v.getAnnee()));
 
-        System.out.println("\n--- #5 — Conducteur autorisé ? (permis commence par 'B') ---");
+        System.out.println("\n--- #5 — Conducteur autorisé ? ---");
         Testable<Conducteur> estAutorise = c -> c.getPermis().startsWith("B");
         System.out.println(c1.getNom() + " → " + (estAutorise.tester(c1) ? "AUTORISÉ ✔" : "REFUSÉ ✘"));
         System.out.println(c2.getNom() + " → " + (estAutorise.tester(c2) ? "AUTORISÉ ✔" : "REFUSÉ ✘"));
 
-        System.out.println("\n--- #6 — Résumé véhicule (String) ---");
+        System.out.println("\n--- #6 — Résumé véhicule ---");
         Transformable<Vehicule, String> resume = v -> v.afficher();
         service.mapperVehicules(flotte, resume).forEach(System.out::println);
 
-        System.out.println("\n--- #7 — Extraire immatriculation (String) ---");
+        System.out.println("\n--- #7 — Extraire immatriculation ---");
         Transformable<Vehicule, String> extraireImmat = v -> v.getImmatriculation();
         service.mapperVehicules(flotte, extraireImmat).forEach(System.out::println);
 
-        System.out.println("\n--- #8 — Calculer âge du véhicule (int) ---");
-        int anneeActuelle = LocalDate.now().getYear();
+        System.out.println("\n--- #8 — Calculer âge ---");
         Transformable<Vehicule, Integer> calculerAge = v -> anneeActuelle - v.getAnnee();
         List<Integer> ages = service.mapperVehicules(flotte, calculerAge);
-        for (int i = 0; i < flotte.size(); i++) {
+        for (int i = 0; i < flotte.size(); i++)
             System.out.println(flotte.get(i).getImmatriculation() + " → " + ages.get(i) + " an(s)");
-        }
 
-        System.out.println("\n--- #9 — Coût total entretien (coût + taxe fixe 5 000 FCFA) ---");
+        System.out.println("\n--- #9 — Coût total entretien ---");
         int taxeFixe = 5_000;
         Transformable<Entretien, Integer> coutTotal = e -> e.getCout() + taxeFixe;
-        System.out.println(e1.afficher() + "  →  total : " + coutTotal.transformer(e1) + " FCFA");
-        System.out.println(e2.afficher() + "  →  total : " + coutTotal.transformer(e2) + " FCFA");
+        System.out.println(e1.afficher() + " → total : " + coutTotal.transformer(e1) + " FCFA");
+        System.out.println(e2.afficher() + " → total : " + coutTotal.transformer(e2) + " FCFA");
 
-        System.out.println("\n--- #10 — Marquer les véhicules à réviser → EN_REVISION ---");
+        System.out.println("\n--- #10 — Marquer à réviser → EN_REVISION ---");
         Actionnable<Vehicule> marquerRevision = v -> v.setEtat(EtatVehicule.EN_REVISION);
         service.appliquerSurVehicules(aReviserListe, marquerRevision);
         aReviserListe.forEach(v -> System.out.println(v.getImmatriculation() + " → " + v.getEtat()));
 
-        System.out.println("\n--- #11 — Augmenter kilométrage de toute la flotte de 500 km ---");
+        System.out.println("\n--- #11 — Augmenter km de 500 ---");
         int ajoutKm = 500;
         Actionnable<Vehicule> augmenterKm = v -> v.setKilometrage(v.getKilometrage() + ajoutKm);
         service.appliquerSurVehicules(flotte, augmenterKm);
         flotte.forEach(v -> System.out.println(v.getImmatriculation() + " → " + v.getKilometrage() + " km"));
 
-        System.out.println("\n--- #12 — Terminer la location (dateFin = aujourd'hui) ---");
-        Actionnable<Location> terminerLocation = loc -> loc.terminer(LocalDate.now());
-        terminerLocation.agir(l1);
-        System.out.println(l1.afficher());
+        System.out.println("\n--- #12 — Terminer location l2 ---");
+        service.terminerLocation(2L, LocalDate.now());
+        service.toutesLesLocations().forEach(l -> System.out.println("  " + l.afficher()));
 
-        System.out.println("\n--- #13 — Trier la flotte par kilométrage (ordre croissant) ---");
+        System.out.println("\n--- #13 — Trier par km ---");
         Ordonnable<Vehicule> parKm = (a, b) -> Integer.compare(a.getKilometrage(), b.getKilometrage());
         service.trierVehicules(flotte, parKm);
         flotte.forEach(v -> System.out.println(v.getKilometrage() + " km → " + v.getImmatriculation()));
 
-        System.out.println("\n--- #14 — Trier la flotte par immatriculation (ordre alphabétique) ---");
+        System.out.println("\n--- #14 — Trier par immatriculation ---");
         Ordonnable<Vehicule> parImmat = (a, b) -> a.getImmatriculation().compareTo(b.getImmatriculation());
         service.trierVehicules(flotte, parImmat);
         flotte.forEach(v -> System.out.println(v.getImmatriculation()));

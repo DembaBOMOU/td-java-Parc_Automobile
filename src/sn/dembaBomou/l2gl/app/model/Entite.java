@@ -12,14 +12,10 @@ public abstract class Entite implements Identifiable {
     }
 
     @Override
-    public final Long getId() {
-        return id;
-    }
+    public final Long getId() { return id; }
 
     public abstract String afficher();
 
     @Override
-    public String toString() {
-        return afficher();
-    }
+    public String toString() { return afficher(); }
 }

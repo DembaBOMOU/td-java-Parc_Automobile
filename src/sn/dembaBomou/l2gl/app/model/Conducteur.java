@@ -11,7 +11,6 @@ public class Conducteur extends Entite {
             throw new IllegalArgumentException("Nom non vide requis");
         if (permis == null || permis.isBlank())
             throw new IllegalArgumentException("Permis non vide requis");
-
         this.nom    = nom;
         this.permis = permis;
     }

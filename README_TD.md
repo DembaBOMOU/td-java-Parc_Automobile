@@ -61,40 +61,43 @@ C'est le principe **Open/Closed** : fermé à la modification, ouvert à l'exten
 
 Les comportements #1, #2, #3 testent une seule condition simple. Le #4 en combine deux avec un ||, ce qui oblige à réfléchir à la structure logique de la lambda elle-même, pas juste à son type. Du coup pour moi le comportement 4 me semble plus difficile.
 
-### Étape 6 — Quel problème résout `Map` que `List` ne résout pas bien ?
+### Étape 11 — Pourquoi `afficher()` est abstraite au lieu d'être générique dans Entite ?
 
-`Map` résout la **recherche par clé en O(1)**. Avec une `List`, il faut parcourir
-tous les éléments pour trouver une immatriculation — c'est O(n).
-Quand le parc grandit (100, 1000 véhicules), la différence devient critique.
-La `Map<String, Vehicule>` permet de trouver instantanément un véhicule
-par son immatriculation sans boucle.
+Une méthode générique dans `Entite` ne pourrait afficher que `l'id`, car c'est
+le seul attribut connu à ce niveau. Chaque sous-classe (`Vehicule`, `Conducteur`...)
+a des attributs différents qu'elle seule connaît. `abstract` **force** chaque
+sous-classe à fournir sa propre implémentation — le compilateur refuse de
+compiler si l'une l'oublie. C'est la garantie du contrat polymorphe.
 
-### Étape 7 — Pourquoi un `HashSet` dépend de `hashCode` autant que de `equals` ?
+### Étape 12 — Que permet le CRUD générique qu'un repo spécifique ne permet pas ?
 
-`HashSet` appelle d'abord `hashCode()` pour trouver le bon "casier" (bucket),
-puis `equals()` pour vérifier si l'objet est déjà présent dans ce casier.
-Sans `hashCode()` cohérent, deux objets identiques peuvent finir dans des casiers
-différents et le doublon passe inaperçu. Les deux méthodes doivent être
-**toujours cohérentes** : si `a.equals(b)` est vrai, alors `a.hashCode() == b.hashCode()` doit l'être aussi.
+Un `InMemoryCrud<T>` fonctionne pour `Vehicule`, `Conducteur`, `Location`...
+sans réécrire la même logique trois fois. Un repo spécifique (`VehiculeRepo`)
+duplique le code de stockage pour chaque type. Le générique respecte le
+principe **DRY** (Don't Repeat Yourself) et tout nouveau type `extends Identifiable`
+bénéficie automatiquement du CRUD.
 
-### Étape 8 — Pourquoi retourne-t-on une liste vide plutôt que `null` ?
+### Étape 13 — En quoi Optional "force" le développeur à traiter le cas absent ?
 
-Retourner `null` force l'appelant à vérifier `if (liste != null)` avant chaque usage,
-ce qui génère des `NullPointerException` si on oublie. Une liste vide est
-**toujours utilisable** : `.forEach()`, `.size()`, `.isEmpty()` fonctionnent sans
-vérification préalable. C'est le principe "retourner un objet neutre plutôt que rien".
+Avec un retour `null`, le développeur peut oublier la vérification et obtenir
+une `NullPointerException` à l'exécution. `Optional` rend l'absence **visible
+dans la signature** : l'appelant est obligé de choisir entre `orElse`,
+`orElseThrow`, `ifPresent` ou `map` — il ne peut pas ignorer le cas vide
+sans le faire explicitement.
 
-### Étape 9 — Quel est l'intérêt de séparer "source → opérations → résultat" dans un pipeline Stream ?
+### Étape 14 — Pourquoi un record est adapté à un "objet de rapport" ?
 
-Chaque étape est **indépendante et composable** : on peut ajouter, retirer ou
-réordonner une opération sans toucher aux autres. Le code se lit comme une phrase :
-*"prends les véhicules → garde ceux disponibles → collecte"*.
-Les opérations intermédiaires sont aussi **paresseuses** (lazy) : elles ne s'exécutent
-que quand l'opération terminale est appelée, ce qui évite les calculs inutiles.
+Un rapport est une **donnée immuable** : on le génère, on le lit, on ne le modifie pas.
+`record` génère automatiquement le constructeur, les getters, `equals`, `hashCode`
+et `toString` — sans boilerplate. Il exprime clairement l'intention :
+"cet objet n'est qu'un conteneur de données en lecture seule", ce qui est
+exactement ce qu'on veut pour un DTO de reporting.
 
-### Étape 10 — Pourquoi `groupingBy` est souvent plus lisible qu'une Map construite à la main ?
+### Étape 15 — Quel choix rend le projet le plus "solide" ?
 
-Construire une `Map` à la main nécessite de gérer soi-même l'initialisation des valeurs,
-les vérifications `containsKey`, et l'accumulation — c'est verbeux et source d'erreurs.
-`groupingBy` exprime directement l'intention (*"regroupe par état"*) en une seule ligne,
-sans logique de plomberie. Le code dit **quoi faire**, pas **comment le faire**.
+L'exemple le plus concret est la combinaison **enum + lambda + Optional** :
+`EtatVehicule` empêche les fautes de frappe (`"DISPONIBLE"` vs `DISPONIBLE`),
+`Testable<Vehicule>` permet d'exprimer n'importe quelle règle métier sans
+modifier le service, et `Optional<Vehicule>` force à gérer l'absence d'un
+véhicule. Ces trois choix ensemble rendent les bugs détectables **à la compilation**
+plutôt qu'à l'exécution — c'est la définition d'un code solide.

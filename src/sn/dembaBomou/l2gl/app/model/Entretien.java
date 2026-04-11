@@ -14,7 +14,6 @@ public class Entretien extends Entite {
                      String description, int cout) {
         super(id);
         if (cout < 0) throw new IllegalArgumentException("Coût >= 0 requis");
-
         this.vehicule    = Objects.requireNonNull(vehicule,    "Véhicule requis");
         this.date        = Objects.requireNonNull(date,        "Date requise");
         this.description = Objects.requireNonNull(description, "Description requise");
@@ -29,6 +28,6 @@ public class Entretien extends Entite {
     @Override
     public String afficher() {
         return "[Entretien #" + getId() + "] " + vehicule.getImmatriculation()
-                + " | " + date + " | " + description + " | " + cout + " FCFA";
+             + " | " + date + " | " + description + " | " + cout + " FCFA";
     }
 }
